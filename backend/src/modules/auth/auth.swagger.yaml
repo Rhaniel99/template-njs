@@ -1,0 +1,90 @@
+tags:
+  - name: Autenticação
+    description: Login e gestão de sessão da aplicação
+
+paths:
+  /api/auth/login:
+    post:
+      summary: Realiza login e inicia uma sessão
+      description: |
+        Autentica o usuário e define um cookie `sid` HttpOnly no browser.
+        O cookie é enviado automaticamente pelo browser em todas as requisições subsequentes.
+        **Não há token JWT exposto na resposta.**
+      tags:
+        - Autenticação
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, senha]
+              properties:
+                email:
+                  type: string
+                  example: admin@email.com
+                senha:
+                  type: string
+                  example: "mudar@123"
+      responses:
+        "200":
+          description: Login realizado com sucesso
+          headers:
+            Set-Cookie:
+              description: Cookie de sessão HttpOnly definido automaticamente
+              schema:
+                type: string
+                example: sid=<uuid>; HttpOnly; Secure; SameSite=Strict; Path=/
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  usuario:
+                    type: object
+                    properties:
+                      id_usuario: { type: string, format: uuid }
+                      nome: { type: string }
+                      email: { type: string }
+        "401":
+          description: Credenciais inválidas
+
+  /api/auth/logout:
+    post:
+      summary: Encerra a sessão do usuário
+      description: |
+        Invalida a sessão no Redis **imediatamente** e apaga o cookie do browser.
+        Ao contrário do JWT puro (que expira por tempo), aqui o logout é real e instantâneo.
+      tags:
+        - Autenticação
+      responses:
+        "200":
+          description: Logout realizado com sucesso
+        "401":
+          description: Não autenticado (sem cookie de sessão)
+
+  /api/auth/me:
+    get:
+      summary: Retorna os dados do usuário da sessão atual
+      tags:
+        - Autenticação
+      responses:
+        "200":
+          description: Sessão válida
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  usuario:
+                    type: object
+                    properties:
+                      id_usuario: { type: string, format: uuid }
+                      nome: { type: string }
+                      email: { type: string }
+        "401":
+          description: Não autenticado ou sessão expirada
+        "403":
+          description: Usuário inativo

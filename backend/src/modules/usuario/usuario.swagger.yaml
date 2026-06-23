@@ -1,0 +1,129 @@
+tags:
+  - name: Usuários
+    description: Gestão de administradores do painel CMS
+
+paths:
+  /api/usuario:
+    get:
+      summary: Lista usuários administradores com paginação e busca
+      tags: [Usuários]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: ativo
+          schema: { type: boolean }
+          description: Filtrar por ativos (true) ou inativos (false).
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: per_page
+          schema: { type: integer, default: 10 }
+        - in: query
+          name: search
+          schema: { type: string }
+          description: Busca parcial por nome ou e-mail.
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/UsuarioResponse' }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+
+    post:
+      summary: Cadastra um novo usuário administrador
+      tags: [Usuários]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UsuarioCadastroPayload' }
+      responses:
+        "201":
+          description: Usuário criado com sucesso
+        "409":
+          description: E-mail já cadastrado
+
+  /api/usuario/{id}:
+    get:
+      summary: Obtém dados de um usuário específico
+      tags: [Usuários]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Sucesso
+        "404":
+          description: Usuário não encontrado
+
+    put:
+      summary: Atualiza os dados de um usuário existente
+      tags: [Usuários]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UsuarioAtualizacaoPayload' }
+      responses:
+        "200":
+          description: Usuário atualizado com sucesso
+
+    delete:
+      summary: Remove um usuário administrador
+      tags: [Usuários]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Usuário excluído com sucesso
+
+components:
+  schemas:
+    UsuarioResponse:
+      type: object
+      properties:
+        id_usuario: { type: string, format: uuid }
+        nome: { type: string, example: "Rhaniel" }
+        email: { type: string, example: "admin@seduc.am.gov.br" }
+        ativo: { type: boolean, example: true }
+        dt_criacao: { type: string, format: date-time }
+        dt_atualizacao: { type: string, format: date-time }
+
+    UsuarioCadastroPayload:
+      type: object
+      required: [nome, email, senha]
+      properties:
+        nome: { type: string, example: "Edgar Lionel" }
+        email: { type: string, example: "edgar.lionel@seduc.am.gov.br" }
+        senha: { type: string, example: "mudar@123" }
+        ativo: { type: boolean, default: true }
+
+    UsuarioAtualizacaoPayload:
+      type: object
+      properties:
+        nome: { type: string }
+        email: { type: string }
+        senha: { type: string, description: "Opcional. Se enviado, atualiza a senha." }
+        ativo: { type: boolean }
